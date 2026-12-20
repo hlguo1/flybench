@@ -14,3 +14,4 @@ da9f8d2	r2_exp02_fold_race_opt	0.7204	0.6451	0.6903	0.0647	11.76	11.980	keep	Fol
 r2_e04	r2_exp04_op_ema_bandit	0.6667	0.6275	0.6510	0.0872	11.68	11.840	discard	CV-rewarded operator EMA lifted prompt_guard (0.955) & code_retrieve (1.000), but biased add_term over drop_term on symbolic_law (0.744->0.316)
 r2_e05	r2_exp05_cvar_parsimony	0.7305	0.6662	0.7048	0.0478	11.64	12.160	discard	Neutral vs r2_exp03 (identical selections across all 50 task-seeds); discarded for simplicity
 r2_e06	r2_exp06_tight_race_polish	0.7271	0.6626	0.7013	0.0530	11.58	13.380	discard	Tighter fold racing (0.030/0.020) & polish_start=20.0 lifted code_retrieve (1.000) & html_extract (0.977), but overfit prompt_guard (0.877->0.842)
+1ce9149	r3_exp03_adapt_race_prune	0.7540	0.6715	0.7210	0.0429	11.58	11.990	keep	v2 Arena all-time record: prompt_guard 0.916, cache_evict 0.358, log_anomaly 0.993, html_extract 0.983, vec_quant 0.843, symbolic_law 0.739

@@ -1,2 +1,6 @@
 commit	exp	frontier_dev_gain	frontier_holdout_gain	overall_gain	mean_raw_test	overfit_gap	diversity	wall_time_s	status	note
 v3_base	v3_base_r2_champ	0.4183	0.2727	0.3600	0.7554	0.0253	10.00	7.040	keep	v3 5-task open-ended Frontier baseline (R2 champ r2_exp03; Arena refs: greedy +0.4391/+0.2624, random +0.4048/+0.2227, SA +0.4133/+0.2065, island_ga +0.4221/+0.2327, map_elites +0.4068/+0.1802, shinka +0.4063/+0.1802)
+r3_e01	r3_exp01_powerlaw_6scout	0.3776	0.2460	0.3250	0.7401	0.0309	10.20	7.320	discard	6 scouts + power-law Phase 2 collapsed diversity prematurely (v3 0.3600->0.3250, v2 0.7048->0.6468, symbolic_law 0.744->0.287)
+r3_e02	r3_exp02_adaptive_race_elite	0.4297	0.2130	0.3430	0.7503	0.0356	10.07	6.640	discard	Lifted chaos_forecast (0.689, beats greedy) & v2 holdout (+0.6800: html 0.983, vec 0.852, route 0.519), but 60% top-2 polish overfit capset (0.684) & symbolic_law (0.570)
+1ce9149	r3_exp03_adapt_race_prune	0.4313	0.2366	0.3534	0.7536	0.0235	9.93	6.700	keep	Adaptive fold-0 spread racing + 18% bloat-prune polish: v3 dev +0.4183->+0.4313 (chaos 0.689), v2 all +0.7048->+0.7210 (gap 0.0429)
+r3_e04	r3_exp04_excess_std	0.4159	0.2485	0.3489	0.7508	0.0291	10.00	6.690	discard	Lifted capset (0.731) & v2 (+0.7543/+0.6795/+0.7243, gap 0.0413), but v3 overall dipped 0.3534->0.3489 (byte_codec 0.677->0.663); kept r3_exp03
