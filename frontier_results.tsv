@@ -1,0 +1,2 @@
+commit	exp	frontier_dev_gain	frontier_holdout_gain	overall_gain	mean_raw_test	overfit_gap	diversity	wall_time_s	status	note
+v3_base	v3_base_r2_champ	0.4183	0.2727	0.3600	0.7554	0.0253	10.00	7.040	keep	v3 5-task open-ended Frontier baseline (R2 champ r2_exp03; Arena refs: greedy +0.4391/+0.2624, random +0.4048/+0.2227, SA +0.4133/+0.2065, island_ga +0.4221/+0.2327, map_elites +0.4068/+0.1802, shinka +0.4063/+0.1802)
