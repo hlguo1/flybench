@@ -52,8 +52,16 @@ def run_search(env: Any, seed: int) -> dict[str, Any]:
         seen.add(r0["key"])
         prev = archive.get(beh)
 
+        margin_0 = 0.045
+        margin_01 = 0.030
+        if len(archive) >= 3:
+            f0_vals = [item[3][0] for item in archive.values()]
+            spread = max(f0_vals) - min(f0_vals)
+            margin_0 = max(0.035, min(0.14, 0.35 * spread))
+            margin_01 = max(0.025, min(0.10, 0.25 * spread))
+
         if not force_full and prev is not None:
-            if s0 < prev[3][0] - 0.045 and not (comp < prev[4] and s0 >= best_f0 - 0.12):
+            if s0 < prev[3][0] - margin_0 and not (comp < prev[4] and s0 >= best_f0 - 0.12):
                 return False
         if env.budget_remaining < (1.0 / 3.0) + 1e-6:
             return False
@@ -63,7 +71,7 @@ def run_search(env: Any, seed: int) -> dict[str, Any]:
         s01 = 0.5 * (s0 + s1)
         if not force_full and prev is not None:
             prev_01 = 0.5 * (prev[3][0] + prev[3][1])
-            if s01 < prev_01 - 0.030 and not (comp < prev[4] and s01 >= best_f01 - 0.10):
+            if s01 < prev_01 - margin_01 and not (comp < prev[4] and s01 >= best_f01 - 0.10):
                 return False
         if env.budget_remaining < (1.0 / 3.0) + 1e-6:
             return False
@@ -119,6 +127,7 @@ def run_search(env: Any, seed: int) -> dict[str, Any]:
         _eval_raced(cand, force_full=False)
 
     # Phase 3: Focused local polish on top-3 CV elites + top-2 simplest near-best
+    prune_ops = [op for op in ops if op in ("hoist_prune", "prune_simplify", "drop_term", "drop_stage")]
     while env.budget_remaining >= cv_reserve + 1.0:
         ranked_now = sorted(archive.values(), key=lambda item: (item[0], -item[4]), reverse=True)
         max_fm = max(item[1] for item in ranked_now)
@@ -137,19 +146,24 @@ def run_search(env: Any, seed: int) -> dict[str, Any]:
             focus = ranked_now[:3]
 
         chosen_ops = refine_ops if rng.random() < 0.85 else ops
+        def _pick_pol_op() -> str:
+            if prune_ops and rng.random() < 0.18:
+                return rng.choice(prune_ops)
+            return rng.choice(chosen_ops)
+
         if len(focus) >= 2 and rng.random() < 0.30:
             p1, p2 = rng.sample(focus, 2)
             cand = env.crossover(p1[5], p2[5], rng)
             if rng.random() < 0.70:
-                cand = env.mutate(cand, rng.choice(chosen_ops), rng)
+                cand = env.mutate(cand, _pick_pol_op(), rng)
         else:
             parent = rng.choice(focus)[5]
-            cand = env.mutate(parent, rng.choice(chosen_ops), rng)
+            cand = env.mutate(parent, _pick_pol_op(), rng)
         for _ in range(3):
             if env.candidate_key(cand) not in seen:
                 break
             parent = rng.choice(focus)[5]
-            cand = env.mutate(parent, rng.choice(chosen_ops), rng)
+            cand = env.mutate(parent, _pick_pol_op(), rng)
         _eval_raced(cand, force_full=False)
 
     # Phase 4: In-sample optimism-calibrated final selection
