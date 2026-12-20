@@ -15,3 +15,4 @@ r2_e04	r2_exp04_op_ema_bandit	0.6667	0.6275	0.6510	0.0872	11.68	11.840	discard	C
 r2_e05	r2_exp05_cvar_parsimony	0.7305	0.6662	0.7048	0.0478	11.64	12.160	discard	Neutral vs r2_exp03 (identical selections across all 50 task-seeds); discarded for simplicity
 r2_e06	r2_exp06_tight_race_polish	0.7271	0.6626	0.7013	0.0530	11.58	13.380	discard	Tighter fold racing (0.030/0.020) & polish_start=20.0 lifted code_retrieve (1.000) & html_extract (0.977), but overfit prompt_guard (0.877->0.842)
 1ce9149	r3_exp03_adapt_race_prune	0.7540	0.6715	0.7210	0.0429	11.58	11.990	keep	v2 Arena all-time record: prompt_guard 0.916, cache_evict 0.358, log_anomaly 0.993, html_extract 0.983, vec_quant 0.843, symbolic_law 0.739
+99c2314	r4_exp01_rotated_race	0.7514	0.6772	0.7217	0.0457	11.54	12.060	keep	New all-time v2 overall record +0.7217 (hold +0.6772: html 0.983, vec 0.848, route 0.510, cache 0.360, log 0.996)
