@@ -1,10 +1,13 @@
-"""Unit tests for flybench tasks, invariants, AST guard, and meta_eval."""
+"""Unit tests for flybench v2 (10 tasks, invariants, AST guard, budget, Arena, SVG chart)."""
 
 from __future__ import annotations
 
 import random
+import tempfile
 import unittest
+from pathlib import Path
 
+from flybench.chart import generate_chart
 from flybench.meta_eval import check_ast_guard, run_meta_eval
 from flybench.tasks import all_tasks
 from flybench.tasks.base import TaskEnv
@@ -14,11 +17,11 @@ class TestFlybench(unittest.TestCase):
     def test_ast_guard_clean(self) -> None:
         self.assertEqual(check_ast_guard(), [])
 
-    def test_all_tasks_contract_and_invariants(self) -> None:
+    def test_all_ten_tasks_contract_and_invariants(self) -> None:
         tasks = all_tasks()
-        self.assertEqual(len(tasks), 6)
-        self.assertEqual(sum(1 for t in tasks if t.split == "meta_dev"), 4)
-        self.assertEqual(sum(1 for t in tasks if t.split == "meta_holdout"), 2)
+        self.assertEqual(len(tasks), 10)
+        self.assertEqual(sum(1 for t in tasks if t.split == "meta_dev"), 6)
+        self.assertEqual(sum(1 for t in tasks if t.split == "meta_holdout"), 4)
 
         for task in tasks:
             rng = random.Random(123)
@@ -37,8 +40,7 @@ class TestFlybench(unittest.TestCase):
                 self.assertTrue(0.0 <= s_f0 <= 1.0, f"{task.name} fold out of range: {s_f0}")
                 self.assertTrue(0.0 <= s_test <= 1.0, f"{task.name} test out of range: {s_test}")
                 self.assertGreaterEqual(task.complexity(cand), 0.0)
-                beh = task.behavior_descriptor(cand)
-                self.assertEqual(len(beh), 2)
+                self.assertEqual(len(task.behavior_descriptor(cand)), 2)
 
     def test_budget_enforcement(self) -> None:
         task = all_tasks()[0]
@@ -58,6 +60,13 @@ class TestFlybench(unittest.TestCase):
         self.assertTrue(r1["ok"])
         self.assertEqual(r1["current"]["meta_dev_gain"], r2["current"]["meta_dev_gain"])
         self.assertEqual(r1["current"]["meta_holdout_gain"], r2["current"]["meta_holdout_gain"])
+
+    def test_chart_generation(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            p = generate_chart(out_path=Path(td) / "progress.svg")
+            txt = p.read_text(encoding="utf-8")
+            self.assertIn("<svg", txt)
+            self.assertIn("Meta-Dev", txt)
 
 
 if __name__ == "__main__":
