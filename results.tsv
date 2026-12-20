@@ -1,3 +1,5 @@
 commit	exp	meta_dev_gain	meta_holdout_gain	overall_gain	overfit_gap	diversity	wall_time_s	status	note
 ref_rand	random_search	0.5996	0.8192	0.6728	0.1557	12.06	6.095	ref	Uniform random search reference baseline
 baseline	v0_greedy_karpathy	0.5696	0.8495	0.6629	0.1701	9.39	2.879	keep	Canonical Karpathy greedy keep-or-revert hill climber
+exp01	e1_tabu_ucb1_raw_dev	0.5303	0.7979	0.6195	0.1955	9.06	3.353	discard	Tabu+UCB1 raised dev scores across tasks, but accelerated overfitting on symbolic_law/prompt_guard (gap 0.1701->0.1955)
+exp02	e2_map_elites_crossover	0.5956	0.8472	0.6795	0.1596	12.00	5.717	keep	Multi-start scout + MAP-Elites QD archive + crossover (diversity 9.39->12.00, prompt_guard 0.789->0.836)
