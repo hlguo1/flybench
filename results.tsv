@@ -1,3 +1,9 @@
 commit	exp	meta_dev_gain	meta_holdout_gain	overall_gain	overfit_gap	diversity	wall_time_s	status	note
 ref_rand	random_search	0.5996	0.8192	0.6728	0.1557	12.06	6.095	ref	Uniform random search reference baseline
 baseline	v0_greedy_karpathy	0.5696	0.8495	0.6629	0.1701	9.39	2.879	keep	Canonical Karpathy greedy keep-or-revert hill climber
+exp01	e1_tabu_ucb1_raw_dev	0.5303	0.7979	0.6195	0.1955	9.06	3.353	discard	Tabu+UCB1 raised dev scores across tasks, but accelerated overfitting on symbolic_law/prompt_guard (gap 0.1701->0.1955)
+exp02	e2_map_elites_crossover	0.5956	0.8472	0.6795	0.1596	12.00	5.717	keep	Multi-start scout + MAP-Elites QD archive + crossover (diversity 9.39->12.00, prompt_guard 0.789->0.836)
+exp03	e3_cv_parsimony_gate	0.6713	0.7758	0.7061	0.1212	12.00	5.090	keep	3-fold CV + variance & parsimony gate cut overfit_gap 0.1701->0.1212 (prompt_guard 0.924, symbolic_law 0.303)
+exp04	e4_ucb_bias_adaptive_cv	0.6011	0.7510	0.6510	0.1555	11.33	5.082	discard	UCB+biased parent hurt QD diversity (12.0->11.33) & symbolic_law (0.303->0.139), though micro_compress/job_schedule rose
+exp05	e5_pareto_band_noise_cv	0.6511	0.7806	0.6943	0.1273	11.83	4.918	discard	Prompt_guard hit 0.942 & micro_compress 0.885, but cv_reserve=10 reduced symbolic_law (0.303->0.227)
+exp06	e6_smooth_noise_cv_qd	0.6831	0.7806	0.7156	0.1119	12.00	5.048	keep	MAP-Elites + Pareto-simplest band shelf + smooth noise-proportional CV/parsimony (cv_reserve=8.0)
