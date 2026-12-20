@@ -1,0 +1,3 @@
+commit	exp	meta_dev_gain	meta_holdout_gain	overall_gain	overfit_gap	diversity	wall_time_s	status	note
+ref_rand	random_search	0.5996	0.8192	0.6728	0.1557	12.06	6.095	ref	Uniform random search reference baseline
+baseline	v0_greedy_karpathy	0.5696	0.8495	0.6629	0.1701	9.39	2.879	keep	Canonical Karpathy greedy keep-or-revert hill climber

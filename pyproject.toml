@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flybench"
+version = "0.1.0"
+description = "Fruit-fly CPU benchmark suite & meta-RSI lab for evolving self-improving search loops"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+dependencies = []
+keywords = ["autoresearch", "recursive-self-improvement", "meta-optimization", "map-elites", "benchmark", "hill-climbing"]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.scripts]
+flybench = "flybench.meta_eval:main"
+
+[tool.setuptools.packages.find]
+include = ["flybench*"]
