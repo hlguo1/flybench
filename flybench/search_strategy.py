@@ -1,6 +1,7 @@
 """THE ONE MUTABLE META-RSI FILE for flybench.
 
-Exp 03: MAP-Elites QD + crossover + task-agnostic split-dev CV gate & parsimony selection.
+Exp 06: Pure MAP-Elites QD + crossover + Pareto-simplest band shelf +
+smooth noise-proportional 3-fold CV & parsimony selection gate (cv_reserve=8.0).
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ def run_search(env: Any, seed: int) -> dict[str, Any]:
     rng = random.Random(seed)
     ops = env.operator_names
     archive: dict[tuple[int, int], tuple[float, float, dict[str, Any]]] = {}
+    band_simplest: dict[int, tuple[float, float, dict[str, Any]]] = {}
     seen: set[str] = set()
     cv_reserve = 8.0
 
@@ -32,6 +34,10 @@ def run_search(env: Any, seed: int) -> dict[str, Any]:
         prev = archive.get(beh)
         if prev is None or sc > prev[0] + 1e-9 or (abs(sc - prev[0]) <= 1e-9 and comp < prev[1]):
             archive[beh] = (sc, comp, cand)
+        band = int(sc * 20.0)
+        p_band = band_simplest.get(band)
+        if p_band is None or comp < p_band[1] - 1e-9 or (abs(comp - p_band[1]) <= 1e-9 and sc > p_band[0]):
+            band_simplest[band] = (sc, comp, cand)
 
     # Phase 1: Baseline + diverse random scouting
     _record(env.baseline_candidate())
@@ -45,7 +51,7 @@ def run_search(env: Any, seed: int) -> dict[str, Any]:
             cand = env.random_candidate(rng)
         _record(cand)
 
-    # Phase 2: MAP-Elites mutation + cross-cell crossover
+    # Phase 2: Pure MAP-Elites mutation + cross-cell crossover
     while env.budget_remaining >= cv_reserve + 1.0:
         elites = list(archive.values())
         if len(elites) >= 2 and rng.random() < 0.30:
@@ -63,33 +69,45 @@ def run_search(env: Any, seed: int) -> dict[str, Any]:
             cand = env.mutate(parent, rng.choice(ops), rng)
         _record(cand)
 
-    # Phase 3: Task-agnostic 3-fold CV + variance & parsimony selection across top diverse elites
+    # Phase 3: Smooth noise-proportional 3-fold CV + parsimony gate
     ranked = sorted(archive.values(), key=lambda item: (item[0], -item[1]), reverse=True)
-    # Include both highest-scoring elites and compact contenders near the top
     max_dev = ranked[0][0]
-    near_top = [item for item in ranked if item[0] >= max_dev - 0.12]
-    compact_sorted = sorted(near_top, key=lambda item: (item[1], -item[0]))
+    pareto_near = [item for item in band_simplest.values() if item[0] >= max_dev - 0.14]
+    pareto_near.sort(key=lambda item: (item[1], -item[0]))
+
     pool: list[tuple[float, float, dict[str, Any]]] = []
     pool_keys: set[str] = set()
-    for item in ranked[:5] + compact_sorted[:4]:
+    for item in ranked[:4] + pareto_near[:4]:
         k = env.candidate_key(item[2])
         if k not in pool_keys:
             pool_keys.add(k)
             pool.append(item)
 
-    max_comp = max((item[1] for item in pool), default=1.0)
-    min_comp = min((item[1] for item in pool), default=0.0)
-    comp_span = max(1e-6, max_comp - min_comp)
-
-    best_cand = ranked[0][2]
-    best_adj = -1e9
+    evaluated_pool: list[tuple[float, float, float, float, dict[str, Any]]] = []
     for dev_sc, comp, cand in pool:
         if env.budget_remaining < 1.0 - 1e-9:
             break
         f_scores = [env.evaluate_dev_fold(cand, fi, num_folds=3)["score"] for fi in range(3)]
         f_mean, f_std = _mean_std(f_scores)
+        evaluated_pool.append((f_mean, f_std, dev_sc, comp, cand))
+
+    if not evaluated_pool:
+        return ranked[0][2]
+
+    # Smooth noise-proportional regularization (no hard magic cliff)
+    mean_noise = sum(item[1] for item in evaluated_pool) / len(evaluated_pool)
+    var_w = 0.25 + 4.0 * mean_noise
+    comp_w = 0.005 + 1.4 * mean_noise
+
+    max_comp = max(item[3] for item in evaluated_pool)
+    min_comp = min(item[3] for item in evaluated_pool)
+    comp_span = max(1e-6, max_comp - min_comp)
+
+    best_cand = evaluated_pool[0][4]
+    best_adj = -1e9
+    for f_mean, f_std, dev_sc, comp, cand in evaluated_pool:
         norm_comp = (comp - min_comp) / comp_span
-        adj = f_mean - 0.35 * f_std - 0.03 * norm_comp
+        adj = f_mean - var_w * f_std - comp_w * norm_comp
         if adj > best_adj:
             best_adj = adj
             best_cand = cand
