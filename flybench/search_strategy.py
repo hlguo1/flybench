@@ -1,7 +1,8 @@
 """THE ONE MUTABLE META-RSI FILE for flybench.
 
-Round 2 Exp 03: 3-phase fold-raced schedule (Scout -> QD MAP-Elites ->
-top-elite & Pareto-frontier local polish) + optimism-scaled selection.
+Round 4 Exp 01: Rotated-fold racing (eliminates fixed Fold-0 gatekeeping on
+cross-domain tasks like byte_codec) + median-excess variance selection +
+3-phase scout/QD/bloat-prune polish + optimism-scaled parsimony.
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ def _mean_std(vals: list[float]) -> tuple[float, float]:
 
 
 def _cell_score(f_mean: float, f_std: float) -> float:
-    return f_mean - 0.30 * f_std
+    return f_mean - 0.15 * f_std
 
 
 def run_search(env: Any, seed: int) -> dict[str, Any]:
@@ -32,8 +33,8 @@ def run_search(env: Any, seed: int) -> dict[str, Any]:
     seen: set[str] = set()
     cv_reserve = 5.5
     polish_start = 17.0
-    best_f0 = -1e9
-    best_f01 = -1e9
+    best_fold = [-1e9, -1e9, -1e9]
+    step_idx = 0
 
     def _pick_parent(elites: list[tuple[float, float, float, tuple[float, float, float], float, dict[str, Any]]], uniform_prob: float = 0.60) -> dict[str, Any]:
         if len(elites) >= 2 and rng.random() >= uniform_prob:
@@ -42,49 +43,54 @@ def run_search(env: Any, seed: int) -> dict[str, Any]:
         return rng.choice(elites)[5]
 
     def _eval_raced(cand: dict[str, Any], force_full: bool = False) -> bool:
-        nonlocal best_f0, best_f01
+        nonlocal step_idx
         if env.budget_remaining < (1.0 / 3.0) + 1e-6:
             return False
-        r0 = env.evaluate_dev_fold(cand, 0, num_folds=3)
+        f0 = step_idx % 3
+        f1 = (step_idx + 1) % 3
+        f2 = (step_idx + 2) % 3
+        step_idx += 1
+
+        r0 = env.evaluate_dev_fold(cand, f0, num_folds=3)
         s0 = r0["score"]
         comp = r0["complexity"]
         beh = r0["behavior"]
         seen.add(r0["key"])
         prev = archive.get(beh)
 
-        margin_0 = 0.045
-        margin_01 = 0.030
-        if len(archive) >= 3:
-            f0_vals = [item[3][0] for item in archive.values()]
-            spread = max(f0_vals) - min(f0_vals)
-            margin_0 = max(0.035, min(0.14, 0.35 * spread))
-            margin_01 = max(0.025, min(0.10, 0.25 * spread))
+        margin_0 = 0.050
+        margin_01 = 0.035
 
         if not force_full and prev is not None:
-            if s0 < prev[3][0] - margin_0 and not (comp < prev[4] and s0 >= best_f0 - 0.12):
+            if s0 < prev[3][f0] - margin_0 and not (comp < prev[4] and s0 >= best_fold[f0] - 0.12):
                 return False
         if env.budget_remaining < (1.0 / 3.0) + 1e-6:
             return False
 
-        r1 = env.evaluate_dev_fold(cand, 1, num_folds=3)
+        r1 = env.evaluate_dev_fold(cand, f1, num_folds=3)
         s1 = r1["score"]
         s01 = 0.5 * (s0 + s1)
         if not force_full and prev is not None:
-            prev_01 = 0.5 * (prev[3][0] + prev[3][1])
-            if s01 < prev_01 - margin_01 and not (comp < prev[4] and s01 >= best_f01 - 0.10):
+            prev_01 = 0.5 * (prev[3][f0] + prev[3][f1])
+            best_01 = 0.5 * (best_fold[f0] + best_fold[f1])
+            if s01 < prev_01 - margin_01 and not (comp < prev[4] and s01 >= best_01 - 0.10):
                 return False
         if env.budget_remaining < (1.0 / 3.0) + 1e-6:
             return False
 
-        r2 = env.evaluate_dev_fold(cand, 2, num_folds=3)
+        r2 = env.evaluate_dev_fold(cand, f2, num_folds=3)
         s2 = r2["score"]
-        folds = (s0, s1, s2)
-        f_mean, f_std = _mean_std([s0, s1, s2])
+        # Store canonical (fold0, fold1, fold2) order for apples-to-apples comparisons
+        f_list = [0.0, 0.0, 0.0]
+        f_list[f0] = s0
+        f_list[f1] = s1
+        f_list[f2] = s2
+        folds = (f_list[0], f_list[1], f_list[2])
+        f_mean, f_std = _mean_std(f_list)
         c_sc = _cell_score(f_mean, f_std)
-        if s0 > best_f0:
-            best_f0 = s0
-        if s01 > best_f01:
-            best_f01 = s01
+        for fi in range(3):
+            if f_list[fi] > best_fold[fi]:
+                best_fold[fi] = f_list[fi]
 
         rec = (c_sc, f_mean, f_std, folds, comp, cand)
         if prev is None or c_sc > prev[0] + 1e-9 or (abs(c_sc - prev[0]) <= 1e-9 and comp < prev[4]):
@@ -192,8 +198,10 @@ def run_search(env: Any, seed: int) -> dict[str, Any]:
         return ranked[0][5]
 
     mean_opt = sum(item[2] for item in evaluated_pool) / len(evaluated_pool)
-    var_w = 0.35 + 1.5 * mean_opt
+    var_w = 0.20 + 1.5 * mean_opt
     comp_w = 0.004 + 3.2 * mean_opt
+    f_stds = sorted(item[1] for item in evaluated_pool)
+    med_std = f_stds[len(f_stds) // 2]
 
     max_comp = max(item[3] for item in evaluated_pool)
     min_comp = min(item[3] for item in evaluated_pool)
@@ -203,7 +211,8 @@ def run_search(env: Any, seed: int) -> dict[str, Any]:
     best_adj = -1e9
     for f_mean, f_std, opt_i, comp, cand in evaluated_pool:
         norm_comp = (comp - min_comp) / comp_span
-        adj = f_mean - var_w * f_std - 1.5 * opt_i - comp_w * norm_comp
+        excess_std = max(0.0, f_std - med_std)
+        adj = f_mean - var_w * f_std - 0.55 * excess_std - 1.5 * opt_i - comp_w * norm_comp
         if adj > best_adj:
             best_adj = adj
             best_cand = cand
