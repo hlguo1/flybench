@@ -1,7 +1,7 @@
 """THE ONE MUTABLE META-RSI FILE for flybench.
 
-Round 2 Exp 02: Fold-raced (successive halving) 3-fold MAP-Elites QD +
-in-sample optimism-scaled parsimony and variance selection.
+Round 2 Exp 03: 3-phase fold-raced schedule (Scout -> QD MAP-Elites ->
+top-elite & Pareto-frontier local polish) + optimism-scaled selection.
 """
 
 from __future__ import annotations
@@ -24,17 +24,19 @@ def _cell_score(f_mean: float, f_std: float) -> float:
 def run_search(env: Any, seed: int) -> dict[str, Any]:
     rng = random.Random(seed)
     ops = env.operator_names
+    refine_ops = [op for op in ops if op != "structural_jump"] or ops
     # archive[beh] = (cell_sc, f_mean, f_std, folds, comp, cand)
     archive: dict[tuple[int, int], tuple[float, float, float, tuple[float, float, float], float, dict[str, Any]]] = {}
     # band_simplest[band] = (cell_sc, f_mean, f_std, folds, comp, cand)
     band_simplest: dict[int, tuple[float, float, float, tuple[float, float, float], float, dict[str, Any]]] = {}
     seen: set[str] = set()
     cv_reserve = 5.5
+    polish_start = 17.0
     best_f0 = -1e9
     best_f01 = -1e9
 
-    def _pick_parent(elites: list[tuple[float, float, float, tuple[float, float, float], float, dict[str, Any]]]) -> dict[str, Any]:
-        if len(elites) >= 2 and rng.random() < 0.50:
+    def _pick_parent(elites: list[tuple[float, float, float, tuple[float, float, float], float, dict[str, Any]]], uniform_prob: float = 0.60) -> dict[str, Any]:
+        if len(elites) >= 2 and rng.random() >= uniform_prob:
             a, b = rng.sample(elites, 2)
             return a[5] if (a[0] > b[0] or (abs(a[0] - b[0]) <= 1e-9 and a[4] < b[4])) else b[5]
         return rng.choice(elites)[5]
@@ -97,26 +99,60 @@ def run_search(env: Any, seed: int) -> dict[str, Any]:
             cand = env.random_candidate(rng)
         _eval_raced(cand, force_full=False)
 
-    # Phase 2: Fold-raced MAP-Elites + cross-cell crossover
-    while env.budget_remaining >= cv_reserve + 1.0:
+    # Phase 2: Balanced QD MAP-Elites exploration + crossover
+    while env.budget_remaining > polish_start:
         elites = list(archive.values())
-        if len(elites) >= 2 and rng.random() < 0.30:
-            p1 = _pick_parent(elites)
-            p2 = _pick_parent(elites)
+        if len(elites) >= 2 and rng.random() < 0.35:
+            p1 = _pick_parent(elites, uniform_prob=0.60)
+            p2 = _pick_parent(elites, uniform_prob=0.60)
             cand = env.crossover(p1, p2, rng)
             if rng.random() < 0.65:
                 cand = env.mutate(cand, rng.choice(ops), rng)
         else:
-            parent = _pick_parent(elites)
+            parent = _pick_parent(elites, uniform_prob=0.60)
             cand = env.mutate(parent, rng.choice(ops), rng)
         for _ in range(3):
             if env.candidate_key(cand) not in seen:
                 break
-            parent = _pick_parent(elites)
+            parent = _pick_parent(elites, uniform_prob=0.60)
             cand = env.mutate(parent, rng.choice(ops), rng)
         _eval_raced(cand, force_full=False)
 
-    # Phase 3: In-sample optimism-calibrated final selection
+    # Phase 3: Focused local polish on top-3 CV elites + top-2 simplest near-best
+    while env.budget_remaining >= cv_reserve + 1.0:
+        ranked_now = sorted(archive.values(), key=lambda item: (item[0], -item[4]), reverse=True)
+        max_fm = max(item[1] for item in ranked_now)
+        near_simple = sorted(
+            [item for item in band_simplest.values() if item[1] >= max_fm - 0.10],
+            key=lambda item: (item[4], -item[0]),
+        )
+        focus: list[tuple[float, float, float, tuple[float, float, float], float, dict[str, Any]]] = []
+        fkeys: set[str] = set()
+        for item in ranked_now[:3] + near_simple[:2]:
+            k = env.candidate_key(item[5])
+            if k not in fkeys:
+                fkeys.add(k)
+                focus.append(item)
+        if not focus:
+            focus = ranked_now[:3]
+
+        chosen_ops = refine_ops if rng.random() < 0.85 else ops
+        if len(focus) >= 2 and rng.random() < 0.30:
+            p1, p2 = rng.sample(focus, 2)
+            cand = env.crossover(p1[5], p2[5], rng)
+            if rng.random() < 0.70:
+                cand = env.mutate(cand, rng.choice(chosen_ops), rng)
+        else:
+            parent = rng.choice(focus)[5]
+            cand = env.mutate(parent, rng.choice(chosen_ops), rng)
+        for _ in range(3):
+            if env.candidate_key(cand) not in seen:
+                break
+            parent = rng.choice(focus)[5]
+            cand = env.mutate(parent, rng.choice(chosen_ops), rng)
+        _eval_raced(cand, force_full=False)
+
+    # Phase 4: In-sample optimism-calibrated final selection
     ranked = sorted(archive.values(), key=lambda item: (item[0], -item[4]), reverse=True)
     max_f_mean = max(item[1] for item in ranked)
     pareto_near = [item for item in band_simplest.values() if item[1] >= max_f_mean - 0.12]
