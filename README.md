@@ -1,28 +1,12 @@
 # flybench
 
-The **fruit-fly CPU benchmark suite & meta-RSI lab** for evolving self-improving search algorithms in ~12 seconds on a MacBook Air — zero external dependencies, pure Python 3.10+ stdlib.
+The **open-ended CPU program-synthesis frontier, multi-core swarm, and meta-RSI lab** — zero external dependencies, pure Python 3.10+ stdlib, runs natively on a MacBook Air.
 
-Why? Most AI autoresearch runs take minutes per experiment on a GPU, making it expensive to study the **search loop itself** (quality-diversity archives, fold racing, anti-overfitting gates, optimism calibration, local polish schedules). `flybench` v2 packs **10 real CPU optimization tasks × 5 seeds** (`budget=60.0` eval units per task-seed) into an AST-guarded **5-baseline Strategy Arena**.
+Why? Saturated 99% benchmarks teach nothing. `flybench` v3 pairs **10 fast CPU optimization tasks (`v2`)** with **5 mathematically unsaturatable program-synthesis tasks (`v3` Frontier)** where 100% perfection is impossible (L1 bin-packing bound, Kolmogorov entropy, chaotic observation noise, $\mathbb{F}_3^n$ extremal combinatorics, and Prim MST lower bound) — plus a **multi-core `ProcessPoolExecutor` island swarm** that continuously evolves real formulas and lossless codecs into append-only ledgers!
+
+![flybench v3 Open-Ended Frontier Progression](docs/frontier.svg)
 
 ![flybench Meta-RSI Progression](docs/progress.svg)
-
-*(Chart generated directly from `results.tsv` via `python3 -m flybench.chart`; `v2_base_r1_champ` marks the switch from the 6-task v1 suite to the harder 10-task × 5-seed v2 suite.)*
-
-## The 10 Fruit-Fly Tasks
-
-**Meta-Dev (6 tasks — optimize `flybench/search_strategy.py` against these):**
-1. **`prompt_guard`** — micro prompt-injection/secret classifier weights & toggles (hard benign distractors)
-2. **`micro_compress`** — real lossless delta/RLE/dict/zlib pipeline (**asserts byte-exact roundtrip decompression**)
-3. **`code_retrieve`** — local codebase BM25 + camel/snake identifier splitting ranker with overlapping distractors
-4. **`symbolic_law`** — ridge symbolic regression with noisy in-range dev & out-of-range test extrapolation (severe overfitting trap!)
-5. **`cache_evict`** — OS/DB cache eviction policy with scan-heavy shift (**asserts capacity invariant**)
-6. **`log_anomaly`** — streaming microservice incident detector with isolated GC-pause distractors
-
-**Meta-Holdout (4 unseen tasks — audit true meta-generalization):**
-7. **`html_extract`** — boilerplate-free HTML-to-clean-text extractor (`HTMLParser`, unseen page layouts)
-8. **`job_schedule`** — heterogeneous parallel-machine DAG scheduler (**asserts full precedence validity**)
-9. **`route_pack`** — 2D capacitated vehicle routing with 2-opt (**asserts capacity & full tour coverage**)
-10. **`vec_quant`** — LSH + scalar-quantized ANN Recall@5 search under a CPU op budget
 
 ## Quickstart
 
@@ -32,52 +16,62 @@ cd flybench
 
 # Zero external dependencies!
 python3 -m unittest discover -s tests -v
-python3 -m flybench.meta_eval --strict --compare
+python3 -m flybench.meta_eval --strict --compare       # v2: 10 tasks x 5 seeds (5 baselines)
+python3 -m flybench.frontier_eval --strict --compare   # v3: 5 open-ended tasks x 3 seeds (6 baselines)
 
-# Log a hill-climbing experiment & regenerate docs/progress.svg
-python3 scripts/hillclimb.py --exp my_exp --status keep --note "description"
+# Launch multi-core asynchronous island evolution (writes ledger/*.jsonl & FRONTIER_RECORDS.md)
+python3 -m flybench.swarm --task all --workers 4 --budget-per-worker 200 --rounds 3
+
+# Run a 10-hour pure-stdlib local continuous climbing loop on MacBook Air
+python3 scripts/continuous_climb.py --hours 10 --workers 4 --budget 180 --task all
 ```
 
+## v3 Open-Ended Frontier Arena (`5 tasks × 3 seeds`, `budget=60.0`)
+| Strategy | Frontier Dev (3) | Holdout (2 unseen) | Overall [95% CI] | Mean Raw Test (<1.0) | Overfit Gap ↓ | Div | Win vs Greedy | Time |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`r4_exp01_rotated_race` (`99c2314`)** | `+0.4354` | **`+0.2760`** | **`+0.3716 [+0.296, +0.455]`** | **`0.7601`** | `+0.0213` | `10.07` | `40.0%` | `7.16s` |
+| `greedy_karpathy` | **`+0.4391`** | `+0.2624` | `+0.3684 [+0.293, +0.458]` | `0.7596` | `+0.0326` | `8.07` | `50.0%` | `4.45s` |
+| `v3_base` (R2 `r2_exp03`) | `+0.4183` | `+0.2727` | `+0.3600 [+0.281, +0.454]` | `0.7554` | `+0.0253` | `10.00` | `43.3%` | `7.04s` |
+| `r3_exp03_adapt_race_prune` (`1ce9149`) | `+0.4313` | `+0.2366` | `+0.3534 [+0.256, +0.449]` | `0.7536` | `+0.0235` | `9.93` | `40.0%` | `6.88s` |
+| `island_ga` | `+0.4221` | `+0.2327` | `+0.3463 [+0.260, +0.450]` | `0.7505` | `+0.0216` | `9.53` | `36.7%` | `6.01s` |
+| `random_search` | `+0.4048` | `+0.2227` | `+0.3319 [+0.243, +0.432]` | `0.7439` | **`+0.0210`** | `9.93` | `30.0%` | `7.55s` |
+| `simulated_annealing` | `+0.4133` | `+0.2065` | `+0.3306 [+0.233, +0.437]` | `0.7447` | `+0.0297` | `7.87` | `30.0%` | `5.10s` |
+| `map_elites_raw` | `+0.4068` | `+0.1802` | `+0.3162 [+0.209, +0.422]` | `0.7381` | `+0.0221` | `9.73` | `26.7%` | `7.21s` |
+| `shinka_bandit` | `+0.4063` | `+0.1802` | `+0.3159 [+0.210, +0.432]` | `0.7386` | `+0.0372` | `9.73` | `43.3%` | `7.22s` |
+
+*(Mean raw test score sits at `0.738–0.760` — nowhere near 1.0! Rotating the initial racing fold (`step_idx % 3`) plus median-excess std polishing lifted `r4_exp01_rotated_race` to **#1 on both v3 (`+0.3716`, beating `greedy_karpathy`) and v2 (`+0.7217`) simultaneously**, pushing `byte_codec` to `0.690` and unseen `capset_priority` to `0.742`.)*
+
+## Multi-Core Swarm World Records (`FRONTIER_RECORDS.md`, deep burst: 4 workers × 3 rounds × 200 evals)
+| Task | Split | Best Test | Dev Score | Baseline Test | Strategy | Discovered Formula / Pipeline |
+|---|---|---:|---:|---:|---|---|
+| `online_binpack` | `meta_dev` | **`0.9604`** | `0.9711` | `0.8859` | `map_elites_raw` | `fill_ratio` (Best-Fit rediscovered; L1/bins < 1.0) |
+| `byte_codec` | `meta_dev` | **`0.6917`** | `0.6574` | `0.5469` | `shinka_bandit` | `transpose(2) -> zlib(9)` (byte-exact roundtrip verified!) |
+| `chaos_forecast` | `meta_dev` | **`0.6989`** | `0.6960` | `0.5189` | `current_strategy` | `af=0.64, as=0.07 \| max(min((0.635 if cos_t > inv(vol) else (trend if -..., (x_t - ewma_s))` (noise σ=0.22) |
+| `capset_priority` | `meta_holdout` | **`0.7452`** | `0.8366` | `0.6531` | `current_strategy` | `min(sym_diff, abs((-1.92 * c0)))` (F₃⁵/F₃⁶/F₃⁷ 3-AP verified) |
+| `tsp_large` | `meta_holdout` | **`0.7740`** | `0.8532` | `0.6124` | `island_ga` | `start=0 \| pdiv(d_cent, (min(d_cent, d_cur) * d_cur))` (70-node unseen maps, MST/tour < 1.0) |
+
 ## v2 Strategy Arena Results (`10 tasks × 5 seeds`, `budget=60.0`)
-
-| Strategy | Meta-Dev Gain (6) | Meta-Holdout Gain (4 unseen) | Overall Gain [95% CI] | Mean Overfit Gap ↓ | Diversity | Win vs Greedy | Time |
+| Strategy | Meta-Dev (6) | Meta-Holdout (4 unseen) | Overall [95% CI] | Overfit Gap ↓ | Div | Win vs Greedy | Time |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **`r2_exp03_3phase_polish`** | **`+0.7305`** | **`+0.6662`** | **`+0.7048 [+0.625, +0.783]`** | **`+0.0478`** | `11.64` | **`63.0%`** | `12.05s` |
-| `v2_base` (R1 `e6_smooth_noise_cv_qd`) | `+0.6612` | `+0.6104` | `+0.6409 [+0.539, +0.732]` | `+0.0822` | `11.72` | `56.0%` | `10.95s` |
-| `random_search` | `+0.6149` | `+0.6415` | `+0.6255 [+0.517, +0.727]` | `+0.1084` | `11.92` | `51.0%` | `12.84s` |
-| `island_ga` | `+0.5952` | `+0.6511` | `+0.6176 [+0.488, +0.724]` | `+0.1043` | `10.90` | `52.0%` | `9.01s` |
-| `map_elites_raw` | `+0.6012` | `+0.6409` | `+0.6171 [+0.505, +0.716]` | `+0.1057` | `11.68` | `49.0%` | `9.92s` |
-| `greedy_karpathy` | `+0.5635` | `+0.6510` | `+0.5985 [+0.472, +0.707]` | `+0.1147` | `9.80` | `50.0%` | `6.09s` |
-| `simulated_annealing` | `+0.5774` | `+0.6291` | `+0.5981 [+0.471, +0.708]` | `+0.1102` | `10.28` | `43.0%` | `8.38s` |
+| **`r4_exp01_rotated_race` (`99c2314`)** | `+0.7514` | **`+0.6772`** | **`+0.7217 [+0.635, +0.798]`** | `+0.0457` | `11.54` | **`65.0%`** | `12.02s` |
+| `r3_exp03_adapt_race_prune` (`1ce9149`) | **`+0.7540`** | `+0.6715` | `+0.7210 [+0.640, +0.793]` | **`+0.0429`** | `11.58` | **`65.0%`** | `11.98s` |
+| `r2_exp03_3phase_polish` | `+0.7305` | `+0.6662` | `+0.7048 [+0.625, +0.783]` | `+0.0478` | `11.64` | `63.0%` | `12.05s` |
+| `random_search` | `+0.6149` | `+0.6415` | `+0.6255 [+0.517, +0.727]` | `+0.1084` | `11.92` | `51.0%` | `12.97s` |
+| `island_ga` | `+0.5952` | `+0.6511` | `+0.6176 [+0.488, +0.724]` | `+0.1043` | `10.90` | `52.0%` | `9.15s` |
+| `map_elites_raw` | `+0.6012` | `+0.6409` | `+0.6171 [+0.505, +0.716]` | `+0.1057` | `11.68` | `49.0%` | `9.95s` |
+| `greedy_karpathy` | `+0.5635` | `+0.6510` | `+0.5985 [+0.472, +0.707]` | `+0.1147` | `9.80` | `50.0%` | `6.19s` |
+| `simulated_annealing` | `+0.5774` | `+0.6291` | `+0.5981 [+0.471, +0.708]` | `+0.1102` | `10.28` | `43.0%` | `8.29s` |
 
-### Why `r2_exp03_3phase_polish` Won on BOTH Splits
-Round 1's `e6` used raw fold std to scale parsimony, which over-penalized unseen holdout tasks whose fold std came from *query/map difficulty variance* (`vec_quant`, `route_pack`). Round 2 introduced:
-1. **Fold-raced (successive halving) 3-fold CV** — every survivor gets free out-of-fold `(f_mean, f_std)` while weak candidates exit early after 1/3 or 2/3 eval units.
-2. **In-sample optimism-scaled parsimony** — probing `evaluate_dev(cand)` on the final 5–6 contenders measures `opt_i = max(0, dev_sc - f_mean)`. On fitted statistical tasks (`symbolic_law`, `opt ≈ +0.02`), parsimony activates sharply; on fixed-evaluation tasks (`opt ≈ 0`), real dev gains are preserved.
-3. **3-phase schedule (Scout → QD MAP-Elites → Top-Elite & Pareto-Frontier Local Polish)** — focuses final budget on refining the strongest CV elites and simplest near-best contenders.
-
-### Per-Task Highlights (`greedy_karpathy` → `r2_exp03_3phase_polish`)
-- **`symbolic_law` (DEV):** out-of-range test `0.086` → **`0.744`** (**8.7× higher**, gap `+0.8265` → **`+0.1561`**)
-- **`vec_quant` (HOLD):** `0.815` → **`0.840`** (`+0.7997` gain, gap **`+0.0080`**)
-- **`route_pack` (HOLD):** `0.503` → **`0.517`** (`+0.2234` gain, best of all strategies)
-- **`job_schedule` (HOLD):** `0.896` → **`0.906`** (`+0.7718` gain)
-- **`prompt_guard` (DEV):** `0.849` → **`0.877`** (`+0.8597` gain)
-- **`micro_compress` (DEV):** `0.880` → **`0.885`** (`+0.8538` gain)
-
-See `LEADERBOARD.md` and `results.tsv` for all Round-1 and Round-2 runs including honest discards (`r2_exp01`, `r2_exp04`, `r2_exp05`, `r2_exp06`).
+See `LEADERBOARD.md`, `FRONTIER_RECORDS.md`, `frontier_results.tsv`, and `results.tsv` for all experiments including honest discards.
 
 ## Repository Layout
 - `flybench/search_strategy.py` — **THE ONE MUTABLE META-RSI FILE**
-- `flybench/meta_eval.py` — frozen AST-guarded meta-evaluator & 5-baseline Arena (`--compare`, `--strict`, `--json`)
-- `flybench/tasks/` — 10 frozen deterministic CPU tasks (`base.py` enforces exact `budget_evals=60.0`)
-- `flybench/chart.py` — pure-stdlib SVG progress chart generator (`docs/progress.svg`)
-- `scripts/hillclimb.py` — one-command eval + log + chart runner
-- `PROGRAM.md` — autonomous meta-RSI instructions
-- `LEADERBOARD.md` / `results.tsv` — tracked progression table & full experiment log
-
-## Keep Meta-Evolving
-Point any coding agent at `PROGRAM.md`:
-> "Read `PROGRAM.md` and run keep-or-revert experiments editing only `flybench/search_strategy.py` to beat `r2_exp03_3phase_polish` (`meta_dev_gain > +0.7305`, `meta_holdout_gain > +0.6662`, `win_vs_greedy > 63.0%`)."
+- `flybench/frontier/` — 5 open-ended unsaturatable program-synthesis tasks + safe JSON GP engine (`expr_gp.py`)
+- `flybench/frontier_eval.py` — frozen v3 6-baseline Arena (`--compare`, `--strict`, `--budget`, `--json`)
+- `flybench/swarm.py` — multi-core `ProcessPoolExecutor` island pool with append-only JSONL ledgers (`ledger/`)
+- `scripts/continuous_climb.py` — pure-stdlib 10-hour local continuous climbing loop
+- `flybench/tasks/` & `flybench/meta_eval.py` — frozen v2 10-task suite & 5-baseline Arena (AST-guarded)
+- `flybench/chart.py` — pure-stdlib SVG generators (`docs/progress.svg`, `docs/frontier.svg`)
 
 ## License
 MIT
