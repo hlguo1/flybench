@@ -73,5 +73,9 @@ See `LEADERBOARD.md`, `FRONTIER_RECORDS.md`, `frontier_results.tsv`, and `result
 - `flybench/tasks/` & `flybench/meta_eval.py` — frozen v2 10-task suite & 5-baseline Arena (AST-guarded)
 - `flybench/chart.py` — pure-stdlib SVG generators (`docs/progress.svg`, `docs/frontier.svg`)
 
+## Author
+
+Created by [Haolin Guo](https://hlguo1.github.io/) ([Google Scholar](https://scholar.google.com/citations?user=U6IoAjQAAAAJ&hl=en) · [ORCID](https://orcid.org/0000-0001-5704-3616)).
+
 ## License
 MIT
